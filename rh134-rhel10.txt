@@ -186,3 +186,30 @@ Chap 8: Remote Copy
 
         Note: Trailing slash(/) in a path, only copies the contents of the directory and not the directory.
 
+Chap 9: Tuning System
+        Tuned
+        -----
+                Systemd Service: tuned.service
+                Package: tuned
+                Manage:
+                        tuned-adm profile
+                        tuned-adm active
+                        tuned-adm profile PROFILE
+                        tuned-adm recommend
+                        tuned-adm off
+                Config:
+                        /etc/tuned/profiles/*/
+                        /usr/lib/tuned/profiles/*/
+
+        Nice
+        ----
+                Nice Values: -20 to 19
+                Start process with nice value:
+                        nice -n 5 CMD [OPT] [ARGS]
+
+                Change nice value of process:
+                        renice -n -10 PID
+
+                Check:
+                        top
+                        ps -eo "pid,ppid,nice,cmd"
