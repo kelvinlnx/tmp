@@ -213,3 +213,51 @@ Chap 9: Tuning System
                 Check:
                         top
                         ps -eo "pid,ppid,nice,cmd"
+
+
+Chap 10: Partitioning
+        1. A Block Device (BD) can be a partition, whole disk, usb disk/thumb drive, cd/dvd, sw/hw RAID, logical volume, floppy, OR a regular file.
+        2. We can format a BD with a filesystem (FS) in order to use it. Eg FS = xfs, ext2/3/4, FAT, reiserfs, VxFS, UFS, JFS, HPFS, NTFS, ISO9660, etc.
+        3. In order to use a FS, we mount it onto a Mount Point (directory).
+
+        Commands:
+                List all block devices
+                        lsblk [-f]
+                Partition:
+                        fdisk DISK
+                        parted DISK
+                        udevadm settle
+                        cat /proc/partitions
+
+                Filesystem Operations:
+                        mkfs.{ext4,xfs,fat} DEVICE
+                        mkswap DEVICE
+                        mount DEVICE MOUNT_PT
+                                mount /dev/sdb1 /opt/data
+                        swapon DEVICE
+                        swapoff DEVICE
+                        blkid
+                        df -hT
+
+                Configure permanent mounting:
+                        /etc/fstab:
+                                # DEVICE/UUID        MNT_PT        FS_TYPE        FS_OPTS        DUMP        FSCK
+                        mount -a
+                        swapon -a
+
+Chapter 11: Logical Volume Manager
+        Block Device -> Physical Volume -> Volume Group -> Logical Volume (BD) -> Filesystem
+        Commands:
+                pvcreate DEVICE...
+                pvdisplay DEVICE...
+                pvmove [-v] DEVICE
+                vgcreate VGNAME PV...
+                vgdisplay [-v] VGNAME
+                vgextend VGNAME PV...
+                vgreduce VGNAME PV...
+                lvcreate VGNAME {-l LOGICAL_VOLUMES|-L SIZE[KMGT]} -n LV_NAME
+                lvdisplay PATH_TO_LV
+                lvextend [-r] {-l [+]LOGICAL_VOLUMES|-L [+]SIZE[KMGT]} PATH_TO_LV
+                lvreduce [-r] {-l [-]LOGICAL_VOLUMES|-L [-]SIZE[KMGT]} PATH_TO_LV
+
+        PATH_TO_LV = /dev/VG_NAME/LV_NAME or /dev/mapper/VG_NAME-LV_NAME
