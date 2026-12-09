@@ -1,0 +1,188 @@
+systemd
+=======
+        List Unit file types:
+                systemctl -t help
+
+                systemctl list-unit-files --type service|timer|socket
+                systemctl list-units -t service|timer|socket
+                systemctl -t service|timer|socket --failed
+
+                systemctl enable|disable UNIT
+                systemctl start|stop|status|restart|reload UNIT
+
+        Configs:
+                /etc/systemd/           - custom
+                /usr/lib/systemd/       - default
+
+        **** ANY MANUAL MODIFICATION DONE TO CONFIGS
+                systemctl daemon-reload
+
+
+
+Chap 3: Schedulling
+        cron
+        ----
+                systemd service: crond.service
+
+                /etc/cron.allow  ** by default doesn't exist.
+                /etc/cron.deny
+
+                crontab -l|r|e
+
+                man 5 crontab
+                #min hr dom mth dow cmd
+
+
+Chap 4:
+        Systemd Timer
+        -------------
+                man 5 systemd.timer
+
+                Unit File Config
+                ----------------
+                        [Unit]
+                        Description=
+
+                        [Timer]
+                        OnCalendar=*:00/10      #OnUnitActiveSec=15min
+
+                        [Install]
+                        WantedBy=sshd.service
+
+
+        systemd-tmpfiles
+        ----------------
+                systemd service: systemd-tmpfiles-setup.service
+
+                configs:
+                        - /etc/tmpfiles.d/*.conf
+                        - /run/tmpfiles.d/*.conf
+                        - /usr/lib/tmpfiles.d/*.conf
+
+                file formati(man 5 tmpfiles.d):
+                        #TYPE   PATH    PERM    OWNER   GROUP   AGE
+                        d|D|L|q /some/dir 0755  root    root    3d
+
+                manage:
+                        systemd-tmpfiles --clean
+
+        system jobs
+        -----------
+                cron main config: /etc/crontab
+
+                system cron jobs:
+                        /etc/cron.hourly
+
+                anacron main config: /etc/anacrontab
+
+                system anacron jobs:
+                        /etc/cron.{daily,weekly,monthly}
+
+
+Chap 5:
+        logging
+        -------
+                systemd service: rsyslog.service
+
+                log files dir: /var/log
+
+                config:
+                        - /etc/rsyslog.conf
+                        - /etc/rsyslog.d/*.conf
+
+                file format:
+                        #what to save           Where to save
+                        FACILITY.PRIORITY       DEST
+
+                man rsyslog.conf
+
+        journald
+        --------
+                systemd service: systemd-journald.service
+
+                config:
+                        /etc/systemd/journald.conf
+                        /usr/lib/systemd/journald.conf
+
+                persistent logging:
+                        mkdir /var/log/journal
+                        journalctl --flush
+
+
+Chap 6: SELinux
+                SELinux Mode
+                        getenforce
+                        setenforce 0|1
+
+                Check Context
+                        ls -Z
+                        ps -Z
+
+                Manage
+                        semanage fcontext|boolean|port -l
+                        semanage fcontext -a -t TYPE 'PATH(/.*)?'
+                        restorecon -RF PATH
+
+                        semanage boolean -l
+                        getsebool [-a]
+                        setsebool [-P] BOOLEAN_NAME=on|off
+
+                        semange port -l
+                        semanage port -a -t TYPE -p PROTOCOL PORT
+
+                Troubleshoot
+                        grep avc /var/log/audit/audit.log
+                        grep troubleshoot /var/log/message      # look for sealert
+
+
+Chap 7: Archiving
+        tar -c|t|x [-v] [-z|j|J] {-f FILE.(gz|bz2|xz)} [PATH]...
+
+        Where,
+                c - create
+                t - table of contents / view
+                x - extract
+
+                v - verbose
+
+                z - gzip compression
+                j - bzip2 compression
+                J - xz compression
+
+                FILE - archive name
+                PATH - what to backup/restore
+
+                -C DEST when used with e(x)tract option extracts to the DEST dir
+
+        Ex:
+                tar cvzf file1.tar.gz /etc/hosts /home
+                tar xvf file1.tar.gz -C /opt/appl
+
+
+Chap 8: Remote Copy
+        sftp user@host
+                put [-r] - upload file. (-r) recursive used for directories.
+                get - download file
+                exit - exits
+                pwd - remote working directory
+                help - help
+                lpwd - local working directory
+                mkdir|cd - remote operation
+                lcd - local cd
+
+        scp [-r] SRC... DEST
+        where,
+                SRC = DEST = [[USER]@HOST:]PATH
+
+        WARNING!!!! rhel10 if /etc/ssh/disable_scp exists, scp can't be used.
+
+        rsync [-a|r] [-vAX] [--progress] SRC.. DEST
+        where,
+                a - archive
+                r - recursive
+                v - verbose
+                A - ACL
+                X - SELinux
+
+        Note: Trailing slash(/) in a path, only copies the contents of the directory and not the directory.
+
