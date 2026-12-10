@@ -18,7 +18,54 @@ systemd
                 systemctl daemon-reload
 
 
+Chap 1: Scripting
+        Quoting
+        =======
+                '' - ignore everything
+                "" - ignore everything except substitutions 
+                \  - ignore the next character
+        
+        FOR Loop
+        ========
+                for VAR in LIST; do			for VAR in LIST
+                  CMD...		OR		do
+                done					  CMD...
+                					done
+        CONDITION
+        =========
+                if CONDITION; then
+                  CMD...
+                [[elif CONDITION; then
+                  CMD...]...
+                else
+                  CMD...]
+                fi
+                
+                	if [ $num -eq 0 ]; then
+                	  echo yes
+                	fi
+                
+                	if [ $num -gt 80 ]; then
+                	  echo A
+                	else
+                	  echo below A
+                	fi
+                
+                	if [ $num -gt 80 ]; then
+                	  echo A
+                	elif [ $num -gt 70 ]; then
+                	  echo B
+                	elif [ $num -gt 60 ]; then
+                	  echo C
+                	  echo getting worst
+                	else
+                	  echo FAILED
+                	fi
 
+                CMD1 && CMD2 || CMD3
+                	do CMD2 if CMD1 completed successfully
+                	do CMD3 if CMD1 returned non zero (failed)
+        
 Chap 3: Schedulling
         cron
         ----
@@ -32,6 +79,92 @@ Chap 3: Schedulling
                 man 5 crontab
                 #min hr dom mth dow cmd
 
+Chap 2: Regular Expression
+        Regular Expressions (man 7 regex)
+        =================================
+        atom	= a single character or regular expression within bounds().
+        	Eg.
+        		x is an atom
+        		(abc.*\.doc?) is also an atom
+        
+        1. Literal Character - a, b, c
+        	abc = exact match abc
+        2. Metacharacter/Wildcard
+        	. - any single character (exactly 1 character)
+        		a.b - matches a follow by any 1 character and then b
+        		    - axb
+        		    - a.b
+        			- a0b
+        	[] - any 1 character within boxed brackets.
+        		[abc] - matches a or b or c
+        		[abc]at - matches aat, bat or cat
+        		[^abc] - any single character except a or b or c. either use ^ or !
+        		[a-zA-Z0-9] 
+        	<CHARACTER CLASSES>
+        		[:space:] space or tab
+        		[:upper:] = [A-Z]
+        		[:lower:] = [a-z]
+        		etc...
+        3. Modifiers (symbols after atom)
+        	* - zero or more of previous atom 
+        		a* - nothing or a or aa or aaa or aaaa or ...
+        		a.*  - a follow by anything (file globbing a*)
+        		c[ao]*t - cat, cot, ct, caat, caot, coat, coooot, caaaaoooot
+        		c(ao)*t - ct, caot, caoaot, caoaoaot
+        	+ - one or more of previous atom
+        	? - zero or one of previous atom
+        		A1?2 - A2 or A12
+        		b(oa)?t - bt or boat
+        	{x} - x(digit) of previous atom
+        	{x,} - x or more of previous atom
+        	{x,y} - x to y of previous atom
+        	{,y} - 0 to y of previous atom
+        		w{3} - www
+        		[0-9]{3} - 3 digit number
+        		[:digit:]{8}-[:digit:]{2}-[:digit:]{4}  - malaysian IC number
+        		[:digit:]{1,3}
+        
+        4. Anchors (symbols before/after atom)
+        	(before)
+        	^  - line begins with
+        	\< - word begins with
+        	(after)
+        	\> - word ends with
+        	$  - line ends with
+        
+        		^The - matches The or Thesis on the beginning of the line.
+        		ing\.$ - Line ends with "ing."
+        		\<cat - word starts with c. Followed by the literal characters "at"
+        		cat\> - word ends with t. With the literal character ca before it.
+        		\<b(oa)*t\> - bt, boat, boaoat, boaoaoat, ...
+        		^dog$ - matches exactly a word dog on a single line
+        
+        	Eg.
+        		This is a 4 paragraph example for the usage of regular expression. That is up to you to guess how it is done. Testing anything that starts with th is quite hard to do as well as ending with th. th is not Th and TH is not th.
+        
+        		Second paragraph starts with some text that will last for a lifetime. When is the 3rd paragraph going to show up?
+        
+        		Finally, we've reached the third paragraph in this example. The keyword is Th.
+        
+        This is the last line in the example for the paragraph demo.
+
+Chap 3: Schedulling
+        AT
+        ==
+                DAEMON: atd
+                
+                list   => at -l  =  atq  = at -c <JOB>
+                remove => at -r <JOB> = atrm <JOB>
+                create => at <TIME> 		# end with Ctrl-D
+        
+        CRONTAB
+        =======
+                DAEMON: crond
+                
+                crontab -l|r|e		#list, remove all, edit
+                syntax of file:
+                	minute	hour	day-of-month  month  day-of-week	CMD
+                	0-59	0-23	1-31          1-12   0-7		<CMD>....
 
 Chap 4:
         Systemd Timer
@@ -245,7 +378,7 @@ Chap 10: Partitioning
                         mount -a
                         swapon -a
 
-Chapter 11: Logical Volume Manager
+Chap 11: Logical Volume Manager
         Block Device -> Physical Volume -> Volume Group -> Logical Volume (BD) -> Filesystem
         Commands:
                 pvcreate DEVICE...
@@ -261,3 +394,58 @@ Chapter 11: Logical Volume Manager
                 lvreduce [-r] {-l [-]LOGICAL_VOLUMES|-L [-]SIZE[KMGT]} PATH_TO_LV
 
         PATH_TO_LV = /dev/VG_NAME/LV_NAME or /dev/mapper/VG_NAME-LV_NAME
+
+Chap 12: Troubleshooting
+        Boot Loader
+        -----------
+                grubby --info {"ALL"|INDEX}
+                grubby --default-index
+                grubby --set-default-index INDEX
+                grubby --update-kernel PATH --args|--remove-args ARGS
+
+                EXTRA:
+                        grubby can't set grub menu timeout, use grub2-mkconfig
+                        vi /etc/default/grub
+                        grub2-mkconfig -o /boot/grub2/grub.cfg
+
+        kernel parameters
+        -----------------
+                rd.break - intercept bootup to reset root password
+                init=/bin/bash - intercept bootup to reset root password. to exit MUST use "exec /sbin/init"
+
+                selinux=0 - disable selinux
+
+        Reset root password
+        -------------------
+                1. intercept grub boot up, append rd.break to kernel line.
+                2. mount -o remount,rw /sysroot
+                3. chroot /sysroot
+                        # you might need to use absolute path to chroot
+                        /sysroot/usr/sbin/chroot /sysroot
+                4. passwd
+                5. touch /.autorelabel
+                6. exit
+                7. exit
+
+        Changing systemd target
+        -----------------------
+                systemctl isolate multi-user.target|graphical.target
+                systemctl get-default
+                systemctl set-default multi-user.target|graphical.target
+
+Chap 14: Firewalld
+        Systemd Service: firewalld.service
+
+        Commands:
+                firewall-cmd [--permanent] --list-all                      # list all for enabled zones
+                firewall-cmd [--permanent] --list-all-zones                # list rules for all zones
+                firewall-cmd --get-default-zone
+                firewall-cmd --set-default-zone ZONE
+                firewall-cmd --reload                        # reload firewall rules from config
+
+                firewall-cmd [--zone ZONE] [--permanent] --add-service SERVICE
+                firewall-cmd [--zone ZONE] [--permanent] --remove-service SERVICE
+                firewall-cmd --get-services
+                firewall-cmd [--zone ZONE] [--permanent] --add-port PORT_NUM/PROTOCOL
+                firewall-cmd [--zone ZONE] [--permanent] --remove-port PORT_NUM/PROTOCOL
+
