@@ -449,3 +449,54 @@ Chap 14: Firewalld
                 firewall-cmd [--zone ZONE] [--permanent] --add-port PORT_NUM/PROTOCOL
                 firewall-cmd [--zone ZONE] [--permanent] --remove-port PORT_NUM/PROTOCOL
 
+Chap 15: NFS Automount
+        NFS Server
+        ----------
+                Systemd Service: nfs-server.service
+                Config:
+                        /etc/exports
+                Verify:
+                        showmount -e [SERVER]
+
+        NFS Client
+        ----------
+                mount SERVER:SHARE MOUNT_PT
+
+        Automounter
+        -----------
+                Package: autofs
+                Systemd Service: autofs.service
+                Config:
+                        /etc/auto.master.d/FILENAME.autofs
+                        ----------------------------------
+                        /BASE /etc/auto.FILENAME
+
+                        /etc/auto.FILENAME
+                        ------------------
+                        MOUNT_DIR        MOUNT_OPTS        SERVER:SHARE
+
+                Eg:
+                        The equivalent of the following commands using autofs:
+                                mount servera:/opt/nfsshare/dir1                /data/dir1
+                                mount doc.server.com:/srv/docs/category/scifi   /data/scifi
+                                mount doc.server.com:/srv/docs/category/fantasy /data/fantasy
+                                mount doc.server.com:/srv/docs/category/action  /data/action
+                                mount prod.server.com:/srv/proj/data            /samples
+
+                        /etc/auto.master.d/share.autofs:
+                        /data /etc/auto.indirect
+                        /-    /etc/auto.direct
+
+                        /etc/auto.indirect:
+                        dir1 -rw,sync,intr servera:/opt/nfsshare/dir1
+                        *    -ro,async     doc.server.com:/srv/docs/category/&
+
+                        /etc/auto.direct:
+                        /samples -ro,async prod.server.com:/srv/proj/data
+
+                Note:
+                        Make sure the BASE directory specified in the master map is not in use.
+                        Indirect maps mount points will only appear after access.
+                        Direct maps mount points is always there but only mounted when accessed.
+                        Autofs will unmount any mount points that are not accessed after a short period.
+                        If possible do not access any mount points during "systemctl reload autofs" or it might be longer to reload.
